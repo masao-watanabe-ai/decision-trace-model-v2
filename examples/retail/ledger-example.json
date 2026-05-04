@@ -1,0 +1,158 @@
+{
+  "schema_version": "2.0",
+  "ledger_record_id": "ledger_retail_v2_001",
+  "ledger_id": "retail_decision_ledger",
+  "recorded_at": "2026-03-16T08:15:03Z",
+  "record_type": "DECISION_TRACE",
+  "domain": "retail",
+
+  "trace": {
+    "schema_version": "2.0",
+    "trace_id": "retail-trace-v2-001",
+    "trace_version": "2.0",
+    "timestamp": "2026-03-16T08:15:00Z",
+    "domain": "retail",
+    "status": "SUCCESS",
+    "event": {
+      "event_id": "int-retail-2001",
+      "type": "store_promotion_request",
+      "timestamp": "2026-03-16T08:14:00Z",
+      "source": "store_ops_console",
+      "payload": {
+        "store_id": "store-012",
+        "target_product": "milk",
+        "inventory_level": "high"
+      }
+    },
+    "signals": [
+      {
+        "signal_id": "sig-waste-001",
+        "name": "waste_risk",
+        "value": "low",
+        "value_type": "string",
+        "emitted_by": "ai_model",
+        "source": "inventory_risk_model",
+        "timestamp": "2026-03-16T08:14:10Z"
+      },
+      {
+        "signal_id": "sig-demand-001",
+        "name": "customer_demand_signal",
+        "value": "medium",
+        "value_type": "string",
+        "emitted_by": "ai_model",
+        "source": "demand_forecast_model",
+        "confidence": 0.81,
+        "timestamp": "2026-03-16T08:14:12Z"
+      }
+    ],
+    "runtime_metadata": {
+      "runtime_id": "decision-runtime-core",
+      "runtime_version": "2.0",
+      "evaluated_at": "2026-03-16T08:14:30Z"
+    },
+    "boundary_checks": [
+      {
+        "boundary_id": "boundary-budget-001",
+        "name": "Campaign Budget Check",
+        "boundary_type": "policy_guard",
+        "evaluated_by": "decision-runtime-core",
+        "result": "PASS",
+        "action": "ALLOW",
+        "timestamp": "2026-03-16T08:14:20Z",
+        "reason": "Budget remains within campaign allocation"
+      },
+      {
+        "boundary_id": "boundary-policy-001",
+        "name": "Store Promotion Policy Check",
+        "boundary_type": "compliance_check",
+        "evaluated_by": "decision-runtime-core",
+        "result": "PASS",
+        "action": "ALLOW",
+        "timestamp": "2026-03-16T08:14:22Z",
+        "reason": "Promotion allowed for this store segment"
+      }
+    ],
+    "human_review": {
+      "required": false,
+      "review_status": "NOT_REQUIRED"
+    },
+    "decision": {
+      "schema_version": "2.0",
+      "decision_id": "dec-retail-v2-001",
+      "outcome": "APPLY_PROMOTION",
+      "decision_type": "runtime_automated",
+      "issued_by": "decision-runtime-core",
+      "input_signals": ["sig-waste-001", "sig-demand-001"],
+      "boundary_evaluation": "ALL_PASSED",
+      "reason": "High inventory level with low waste risk triggered promotion flow",
+      "runtime_metadata": {
+        "runtime_id": "decision-runtime-core",
+        "runtime_version": "2.0",
+        "evaluated_at": "2026-03-16T08:14:30Z"
+      },
+      "confidence": 0.81
+    },
+    "ledger_context": {
+      "ledger_id": "retail_decision_ledger",
+      "recorded_at": "2026-03-16T08:15:03Z",
+      "ledger_backend": "decision-trace-ledger-core-k2",
+      "immutable": true,
+      "runtime_version": "2.0"
+    }
+  },
+
+  "immutability": {
+    "append_only": true,
+    "immutable": true,
+    "correction_policy": "CORRECT_BY_NEW_RECORD"
+  },
+
+  "integrity": {
+    "hash_algorithm": "SHA-256",
+    "record_hash": "sha256:retail-v2-example-record-hash",
+    "previous_record_hash": "sha256:previous-retail-v2-record-hash"
+  },
+
+  "lineage": {
+    "previous_ledger_record_id": "ledger_retail_v2_000"
+  },
+
+  "versions": {
+    "schema_version": "2.0",
+    "trace_schema_version": "2.0",
+    "ledger_schema_version": "2.0",
+    "runtime_version": "2.0",
+    "ontology_version": "2.0",
+    "model_version": "demand_forecast_model_v2"
+  },
+
+  "storage": {
+    "backend": "event_store",
+    "location": "ledger/retail.jsonl",
+    "partition_key": "retail",
+    "retention_policy": "permanent"
+  },
+
+  "access_control": {
+    "classification": "internal",
+    "owner": "store_operations_team",
+    "allowed_roles": ["store_manager", "marketing_ops", "auditor"],
+    "redaction_required": false
+  },
+
+  "audit_metadata": {
+    "recorded_by": "decision-runtime-core",
+    "recorded_by_type": "runtime",
+    "reason": "automatic recording after runtime finalized store promotion decision",
+    "correlation_id": "corr_retail_v2_001",
+    "request_id": "req_retail_v2_001"
+  },
+
+  "attachments": [
+    {
+      "type": "report",
+      "path": "reports/promotion_request_v2_001.json",
+      "description": "Promotion request summary"
+    }
+  ]
+}

@@ -1,0 +1,143 @@
+{
+  "schema_version": "2.0",
+  "ledger_record_id": "ledger_gnn_v2_001",
+  "ledger_id": "gnn_anomaly_ledger",
+  "recorded_at": "2026-03-16T14:00:05Z",
+  "record_type": "DECISION_TRACE",
+  "domain": "gnn_anomaly",
+
+  "trace": {
+    "schema_version": "2.0",
+    "trace_id": "gnn-trace-v2-001",
+    "trace_version": "2.0",
+    "timestamp": "2026-03-16T14:00:05Z",
+    "domain": "gnn_anomaly",
+    "status": "ESCALATED",
+    "event": {
+      "event_id": "int-gnn-3001",
+      "type": "gnn_trigger",
+      "timestamp": "2026-03-16T14:00:00Z",
+      "source": "decision-trace-gnn-core-v2",
+      "payload": {
+        "trigger_reason": "anomaly_score_threshold_exceeded",
+        "trace_window": "last_1h"
+      }
+    },
+    "signals": [
+      {
+        "signal_id": "sig-gnn-anomaly-001",
+        "name": "decision_anomaly_score",
+        "value": 0.91,
+        "value_type": "number",
+        "emitted_by": "gnn",
+        "source": "decision-trace-gnn-core-v2",
+        "confidence": 0.88,
+        "timestamp": "2026-03-16T14:00:00Z"
+      },
+      {
+        "signal_id": "sig-gnn-pattern-001",
+        "name": "pattern_drift_detected",
+        "value": true,
+        "value_type": "boolean",
+        "emitted_by": "gnn",
+        "source": "decision-trace-gnn-core-v2",
+        "confidence": 0.85,
+        "timestamp": "2026-03-16T14:00:01Z"
+      }
+    ],
+    "runtime_metadata": {
+      "runtime_id": "decision-runtime-core",
+      "runtime_version": "2.0",
+      "evaluated_at": "2026-03-16T14:00:03Z",
+      "evaluation_duration_ms": 42
+    },
+    "boundary_checks": [
+      {
+        "boundary_id": "boundary-anomaly-threshold-001",
+        "name": "GNN Anomaly Score Threshold",
+        "boundary_type": "stop_condition",
+        "evaluated_by": "decision-runtime-core",
+        "result": "ESCALATE",
+        "action": "HUMAN_GATE",
+        "timestamp": "2026-03-16T14:00:02Z",
+        "reason": "Anomaly score 0.91 exceeds escalation threshold 0.80",
+        "triggered_by": ["sig-gnn-anomaly-001"]
+      }
+    ],
+    "human_review": {
+      "required": true,
+      "reason": "GNN anomaly and pattern drift exceeded thresholds. Runtime triggered human review.",
+      "review_status": "PENDING"
+    },
+    "decision": {
+      "schema_version": "2.0",
+      "decision_id": "dec-gnn-v2-001",
+      "outcome": "ESCALATE",
+      "decision_type": "runtime_automated",
+      "issued_by": "decision-runtime-core",
+      "input_signals": ["sig-gnn-anomaly-001", "sig-gnn-pattern-001", "sig-gnn-cluster-001"],
+      "boundary_evaluation": "HUMAN_REQUIRED",
+      "reason": "Runtime evaluated GNN anomaly signals and escalated to human review per boundary policy.",
+      "runtime_metadata": {
+        "runtime_id": "decision-runtime-core",
+        "runtime_version": "2.0",
+        "evaluated_at": "2026-03-16T14:00:03Z"
+      },
+      "confidence": 0.88
+    },
+    "ledger_context": {
+      "ledger_id": "gnn_anomaly_ledger",
+      "recorded_at": "2026-03-16T14:00:05Z",
+      "ledger_backend": "decision-trace-ledger-core-k2",
+      "immutable": true,
+      "runtime_version": "2.0"
+    }
+  },
+
+  "immutability": {
+    "append_only": true,
+    "immutable": true,
+    "correction_policy": "CORRECT_BY_NEW_RECORD"
+  },
+
+  "integrity": {
+    "hash_algorithm": "SHA-256",
+    "record_hash": "sha256:gnn-v2-example-record-hash",
+    "previous_record_hash": "sha256:previous-gnn-v2-record-hash"
+  },
+
+  "lineage": {
+    "previous_ledger_record_id": "ledger_gnn_v2_000"
+  },
+
+  "versions": {
+    "schema_version": "2.0",
+    "trace_schema_version": "2.0",
+    "ledger_schema_version": "2.0",
+    "runtime_version": "2.0",
+    "ontology_version": "2.0",
+    "model_version": "decision-trace-gnn-core-v2"
+  },
+
+  "storage": {
+    "backend": "event_store",
+    "location": "ledger/gnn_anomaly.jsonl",
+    "partition_key": "gnn_anomaly",
+    "retention_policy": "permanent"
+  },
+
+  "access_control": {
+    "classification": "internal",
+    "owner": "operations_team",
+    "allowed_roles": ["operator", "reviewer", "auditor"],
+    "redaction_required": false
+  },
+
+  "audit_metadata": {
+    "recorded_by": "decision-runtime-core",
+    "recorded_by_type": "runtime",
+    "reason": "GNN emitted anomaly signal. Runtime evaluated signals, triggered human boundary, and recorded ESCALATE decision.",
+    "correlation_id": "corr_gnn_v2_001",
+    "request_id": "req_gnn_v2_001"
+  }
+}

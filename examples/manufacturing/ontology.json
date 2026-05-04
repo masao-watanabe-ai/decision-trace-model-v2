@@ -1,0 +1,157 @@
+{
+  "schema_version": "2.0",
+  "ontology_name": "manufacturing_decision_trace_v2",
+  "description": "Ontology for representing engineering decision processes in Decision OS v2. Signals are emitted by AI models. Decisions are produced exclusively by the runtime.",
+
+  "entities": [
+    "Interaction",
+    "Signal",
+    "RuntimeDecision",
+    "Boundary",
+    "HumanReview",
+    "Outcome",
+    "LedgerEntry",
+    "Trace"
+  ],
+
+  "attributes": {
+    "Interaction": [
+      "interaction_id",
+      "type",
+      "timestamp",
+      "source",
+      "component_type",
+      "operating_environment",
+      "candidate_material"
+    ],
+
+    "Signal": [
+      "signal_id",
+      "name",
+      "value",
+      "value_type",
+      "source",
+      "emitted_by",
+      "confidence",
+      "timestamp"
+    ],
+
+    "RuntimeDecision": [
+      "outcome",
+      "decision_type",
+      "reason",
+      "issued_by",
+      "confidence"
+    ],
+
+    "Boundary": [
+      "boundary_id",
+      "name",
+      "boundary_type",
+      "result",
+      "reason",
+      "triggered_by"
+    ],
+
+    "HumanReview": [
+      "required",
+      "review_status",
+      "reviewer_id",
+      "review_timestamp",
+      "notes"
+    ],
+
+    "Outcome": [
+      "expected_effect",
+      "expected_cost_impact",
+      "expected_lead_time_impact"
+    ],
+
+    "LedgerEntry": [
+      "ledger_record_id",
+      "ledger_id",
+      "recorded_at",
+      "immutable",
+      "record_hash"
+    ],
+
+    "Trace": [
+      "trace_id",
+      "schema_version",
+      "domain",
+      "timestamp",
+      "status",
+      "interaction",
+      "signals",
+      "runtime_metadata",
+      "boundary_checks",
+      "human_review",
+      "decision",
+      "outcome",
+      "ledger_context"
+    ]
+  },
+
+  "signal_examples": [
+    {
+      "name": "corrosion_risk_score",
+      "emitted_by": "ai_model",
+      "source": "corrosion_risk_model",
+      "value_type": "number",
+      "range": { "min": 0.0, "max": 1.0 }
+    },
+    {
+      "name": "cost_index",
+      "emitted_by": "ai_model",
+      "source": "cost_estimator",
+      "value_type": "number",
+      "range": { "min": 0.0, "max": 5.0 }
+    },
+    {
+      "name": "safety_margin",
+      "emitted_by": "ai_model",
+      "source": "safety_assessment_model",
+      "value_type": "string",
+      "values": ["low", "medium", "high"]
+    },
+    {
+      "name": "procurement_delay_risk",
+      "emitted_by": "ai_model",
+      "source": "supply_chain_model",
+      "value_type": "string",
+      "values": ["low", "medium", "high"]
+    }
+  ],
+
+  "boundary_examples": [
+    {
+      "name": "Safety Standard Check",
+      "boundary_type": "compliance_check",
+      "trigger": "safety_standard_unconfirmed"
+    },
+    {
+      "name": "Regulation Check",
+      "boundary_type": "policy_guard",
+      "trigger": "regulation_conflict_detected"
+    },
+    {
+      "name": "Test Result Gate",
+      "boundary_type": "human_review",
+      "trigger": "test_result_missing"
+    }
+  ],
+
+  "decision_outcome_examples": [
+    "SELECT_SUS304",
+    "SELECT_SUS316",
+    "ESCALATE_TO_ENGINEER",
+    "BLOCK_PENDING_REVIEW"
+  ],
+
+  "notes": {
+    "signal_role": "Signals are risk assessments and scores emitted by AI models. They inform the runtime but do not constitute decisions.",
+    "decision_role": "Decisions are produced exclusively by decision-runtime-core after evaluating signals against decision logic.",
+    "boundary_role": "Boundaries are safety, compliance, or human gates checked by the runtime before finalizing a decision.",
+    "ledger_role": "The ledger is written by the runtime after each decision. Records are append-only and immutable."
+  }
+}

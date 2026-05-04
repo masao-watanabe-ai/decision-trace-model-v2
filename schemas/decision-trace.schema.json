@@ -1,0 +1,748 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.org/schemas/decision-trace.schema.json",
+  "title": "Decision Trace Schema v2",
+  "description": "Primary schema for a complete decision trace in Decision OS v2. The trace records the triggering interaction, AI-emitted signals, the runtime decision, boundary evaluations, human review routing, and ledger context. Core invariant: signals are emitted by AI, GNN, or external systems. Decisions are produced exclusively by decision-runtime-core.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "trace_id",
+    "timestamp",
+    "interaction",
+    "signals",
+    "decision"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "description": "Version of the decision trace schema. Must be '2.0' for Decision OS v2.",
+      "const": "2.0"
+    },
+    "trace_id": {
+      "type": "string",
+      "description": "Unique identifier of the decision trace."
+    },
+    "trace_version": {
+      "type": "string",
+      "description": "Optional version of the trace format."
+    },
+    "timestamp": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Timestamp at which the trace was finalized by the runtime."
+    },
+    "domain": {
+      "type": "string",
+      "description": "Optional domain such as manufacturing, retail, fraud, gnn_anomaly, or orchestration."
+    },
+    "status": {
+      "type": "string",
+      "description": "Overall execution status of the decision trace.",
+      "enum": [
+        "SUCCESS",
+        "FAILURE",
+        "ESCALATED",
+        "PENDING_REVIEW",
+        "BLOCKED"
+      ]
+    },
+    "interaction": {
+      "$ref": "#/$defs/interaction"
+    },
+    "event": {
+      "$ref": "#/$defs/event",
+      "description": "Legacy: use 'interaction' in v2. Retained for backward compatibility only."
+    },
+    "signals": {
+      "type": "array",
+      "description": "Signals emitted by AI models, GNN, or external systems. Signals are assessments — not decisions. The runtime reads signals but only the runtime decides.",
+      "items": {
+        "$ref": "#/$defs/signal"
+      },
+      "minItems": 1
+    },
+    "boundary_checks": {
+      "type": "array",
+      "description": "Boundary evaluations performed by the runtime. Boundaries enforce constraints, policies, and human gates.",
+      "items": {
+        "$ref": "#/$defs/boundaryCheck"
+      },
+      "default": []
+    },
+    "human_review": {
+      "$ref": "#/$defs/humanReview"
+    },
+    "decision": {
+      "$ref": "#/$defs/decision"
+    },
+    "ledger_context": {
+      "$ref": "#/$defs/ledgerContext"
+    },
+    "runtime_metadata": {
+      "$ref": "#/$defs/runtimeMetadata"
+    },
+    "contract_evaluation": {
+      "$ref": "#/$defs/contractEvaluation",
+      "description": "Legacy optional: decision contract evaluation result. Used internally by the runtime as one possible evaluation mechanism."
+    },
+    "behavior_tree_execution": {
+      "$ref": "#/$defs/behaviorTreeExecution",
+      "description": "Legacy optional: behavior tree execution record. Used internally by the runtime as one possible execution mechanism."
+    },
+    "artifacts": {
+      "type": "array",
+      "description": "Optional list of related artifacts such as ontology, contract, tree, report, or evidence files.",
+      "items": {
+        "$ref": "#/$defs/artifact"
+      },
+      "default": []
+    },
+    "metadata": {
+      "type": "object",
+      "description": "Optional metadata for provenance, debugging, or documentation.",
+      "additionalProperties": true,
+      "default": {}
+    }
+  },
+  "$defs": {
+
+    "interaction": {
+      "type": "object",
+      "description": "The triggering interaction that initiated this decision trace. Produced by interaction-core-v2 or an external system. Represents the entry point of the Decision OS flow.",
+      "additionalProperties": false,
+      "required": [
+        "interaction_id",
+        "type",
+        "emitted_by",
+        "timestamp"
+      ],
+      "properties": {
+        "interaction_id": {
+          "type": "string",
+          "description": "Unique identifier of the interaction."
+        },
+        "type": {
+          "type": "string",
+          "description": "Type of interaction, such as user_request, system_event, api_call, gnn_trigger, or scheduled_task."
+        },
+        "emitted_by": {
+          "type": "string",
+          "description": "The component or system that produced this interaction, such as interaction-core-v2, external_api, or user_interface."
+        },
+        "timestamp": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp of the interaction."
+        },
+        "source": {
+          "type": "string",
+          "description": "Optional originating system or endpoint."
+        },
+        "payload": {
+          "type": "object",
+          "description": "Interaction-specific context payload.",
+          "additionalProperties": true,
+          "default": {}
+        }
+      }
+    },
+
+    "event": {
+      "type": "object",
+      "description": "Legacy: original triggering event structure. Superseded by 'interaction' in v2. Retained for backward compatibility.",
+      "additionalProperties": false,
+      "required": [
+        "event_id",
+        "type",
+        "timestamp"
+      ],
+      "properties": {
+        "event_id": {
+          "type": "string",
+          "description": "Unique identifier of the triggering event."
+        },
+        "type": {
+          "type": "string",
+          "description": "Type of event, such as transaction, store_promotion, or material_selection."
+        },
+        "timestamp": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp of the original event."
+        },
+        "source": {
+          "type": "string",
+          "description": "Optional source system or origin of the event."
+        },
+        "payload": {
+          "type": "object",
+          "description": "Event-specific payload.",
+          "additionalProperties": true,
+          "default": {}
+        }
+      }
+    },
+
+    "signal": {
+      "type": "object",
+      "description": "A signal emitted by an AI model, GNN, or external system. Signals are scored assessments, predictions, or anomaly scores. A signal is NOT a decision. The runtime reads signals and produces decisions.",
+      "additionalProperties": false,
+      "required": [
+        "signal_id",
+        "name",
+        "value",
+        "emitted_by"
+      ],
+      "properties": {
+        "signal_id": {
+          "type": "string",
+          "description": "Unique identifier of the signal."
+        },
+        "name": {
+          "type": "string",
+          "description": "Human-readable signal name."
+        },
+        "value": {
+          "description": "Signal value.",
+          "type": [
+            "string",
+            "number",
+            "integer",
+            "boolean",
+            "object",
+            "array",
+            "null"
+          ]
+        },
+        "value_type": {
+          "type": "string",
+          "description": "Type of signal value, such as number, string, boolean, enum, or object."
+        },
+        "emitted_by": {
+          "type": "string",
+          "description": "The component type that emitted this signal. The runtime never appears here — it evaluates signals, it does not emit them.",
+          "enum": [
+            "ai_model",
+            "gnn",
+            "external",
+            "heuristic"
+          ]
+        },
+        "source": {
+          "type": "string",
+          "description": "Specific source identifier, such as 'corrosion_risk_model', 'decision-trace-gnn-core-v2', or 'inventory_rule_engine'."
+        },
+        "confidence": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "Optional confidence score for the signal."
+        },
+        "timestamp": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp when the signal was emitted."
+        }
+      }
+    },
+
+    "boundaryCheck": {
+      "type": "object",
+      "description": "A boundary evaluation performed by decision-runtime-core. Boundaries enforce constraints, policy guards, compliance checks, and human gates. The runtime always evaluates boundaries — they are never evaluated by AI, GNN, or external systems.",
+      "additionalProperties": false,
+      "required": [
+        "boundary_id",
+        "name",
+        "boundary_type",
+        "evaluated_by",
+        "result",
+        "action",
+        "timestamp"
+      ],
+      "properties": {
+        "boundary_id": {
+          "type": "string",
+          "description": "Unique identifier of the boundary."
+        },
+        "name": {
+          "type": "string",
+          "description": "Human-readable name of the boundary check."
+        },
+        "boundary_type": {
+          "type": "string",
+          "description": "Category of the boundary.",
+          "enum": [
+            "policy_guard",
+            "compliance_check",
+            "human_review",
+            "fail_closed",
+            "stop_condition"
+          ]
+        },
+        "evaluated_by": {
+          "type": "string",
+          "description": "The component that evaluated this boundary. Always 'decision-runtime-core'. Boundaries are never evaluated by AI or GNN.",
+          "const": "decision-runtime-core"
+        },
+        "result": {
+          "type": "string",
+          "description": "Boundary evaluation result.",
+          "enum": [
+            "PASS",
+            "FAIL",
+            "ESCALATE",
+            "BLOCK"
+          ]
+        },
+        "action": {
+          "type": "string",
+          "description": "Required: action the runtime took as a result of this boundary evaluation.",
+          "enum": [
+            "ALLOW",
+            "STOP",
+            "ESCALATE",
+            "HUMAN_GATE"
+          ]
+        },
+        "timestamp": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp when the runtime evaluated this boundary."
+        },
+        "reason": {
+          "type": "string",
+          "description": "Explanation of the boundary result."
+        },
+        "triggered_by": {
+          "type": "array",
+          "description": "Signal IDs or condition names that triggered this boundary.",
+          "items": {
+            "type": "string"
+          },
+          "default": []
+        }
+      }
+    },
+
+    "humanReview": {
+      "type": "object",
+      "description": "Human review state. Human review is requested by the runtime when a boundary requires it. Humans confirm, override, or defer — they do not replace the runtime as the decision authority.",
+      "additionalProperties": false,
+      "properties": {
+        "required": {
+          "type": "boolean",
+          "description": "Whether human review was required by a boundary."
+        },
+        "reason": {
+          "type": "string",
+          "description": "Reason the runtime escalated to human review."
+        },
+        "review_status": {
+          "type": "string",
+          "description": "Status of human review.",
+          "enum": [
+            "NOT_REQUIRED",
+            "PENDING",
+            "APPROVED",
+            "REJECTED",
+            "DEFERRED"
+          ]
+        },
+        "reviewer_id": {
+          "type": "string",
+          "description": "Optional identifier of the reviewer."
+        },
+        "review_timestamp": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp of the human review action."
+        },
+        "notes": {
+          "type": "string",
+          "description": "Optional notes from the reviewer."
+        }
+      }
+    },
+
+    "decision": {
+      "type": "object",
+      "description": "The final decision produced by decision-runtime-core. This is the authoritative output of the Decision OS flow. The decision cannot exist without input_signals (it must have evaluated something) or without runtime_metadata (the runtime must identify itself). AI, GNN, agents, and behavior trees do not produce decisions.",
+      "additionalProperties": false,
+      "required": [
+        "schema_version",
+        "decision_id",
+        "outcome",
+        "issued_by",
+        "decision_type",
+        "input_signals",
+        "boundary_evaluation",
+        "runtime_metadata"
+      ],
+      "properties": {
+        "schema_version": {
+          "type": "string",
+          "description": "Schema version of this decision object. Must be '2.0'.",
+          "const": "2.0"
+        },
+        "decision_id": {
+          "type": "string",
+          "description": "Unique identifier of this decision. Assigned by the runtime at finalization."
+        },
+        "outcome": {
+          "type": "string",
+          "description": "Final decision outcome such as APPROVE, REJECT, ESCALATE, APPLY_PROMOTION, SELECT_MATERIAL, or NO_ACTION."
+        },
+        "decision_type": {
+          "type": "string",
+          "description": "Decision category. Required to classify how this decision was produced.",
+          "enum": [
+            "runtime_automated",
+            "human_confirmed",
+            "human_overridden",
+            "blocked"
+          ]
+        },
+        "issued_by": {
+          "type": "string",
+          "description": "The component that produced this decision. Must be 'decision-runtime-core' for automated decisions, 'human_reviewer' only when a human explicitly overrides the runtime. AI, GNN, and agents never appear here.",
+          "enum": [
+            "decision-runtime-core",
+            "human_reviewer"
+          ]
+        },
+        "input_signals": {
+          "type": "array",
+          "description": "List of signal_ids the runtime evaluated when producing this decision. Required and must reference at least one signal. Establishes traceability from decision back to signals. A decision without input signals cannot exist in this protocol.",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1
+        },
+        "boundary_evaluation": {
+          "type": "string",
+          "description": "Required summary of the boundary evaluation outcome. The runtime must evaluate boundaries before finalizing any decision.",
+          "enum": [
+            "ALL_PASSED",
+            "ESCALATED",
+            "BLOCKED",
+            "HUMAN_REQUIRED"
+          ]
+        },
+        "runtime_metadata": {
+          "type": "object",
+          "description": "Metadata identifying the runtime that produced this decision. Required so the decision is self-authenticating.",
+          "additionalProperties": false,
+          "required": [
+            "runtime_id",
+            "runtime_version"
+          ],
+          "properties": {
+            "runtime_id": {
+              "type": "string",
+              "description": "Identifier of the runtime. Must be 'decision-runtime-core'.",
+              "const": "decision-runtime-core"
+            },
+            "runtime_version": {
+              "type": "string",
+              "description": "Version of decision-runtime-core that produced this decision."
+            },
+            "evaluated_at": {
+              "type": "string",
+              "format": "date-time",
+              "description": "Timestamp when the runtime finalized this decision."
+            }
+          }
+        },
+        "reason": {
+          "type": "string",
+          "description": "Explanation of the final decision as determined by the runtime."
+        },
+        "confidence": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "Optional confidence score associated with the final decision."
+        }
+      }
+    },
+
+    "ledgerContext": {
+      "type": "object",
+      "description": "Reference to the ledger record produced by decision-trace-ledger-core-k2 after this decision was finalized.",
+      "additionalProperties": false,
+      "properties": {
+        "ledger_id": {
+          "type": "string",
+          "description": "Identifier of the ledger stream or namespace."
+        },
+        "recorded_at": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp when the trace was written to the ledger."
+        },
+        "ledger_backend": {
+          "type": "string",
+          "description": "Ledger implementation. Expected value: 'decision-trace-ledger-core-k2'."
+        },
+        "immutable": {
+          "type": "boolean",
+          "description": "Whether the ledger record is immutable. Must be true in production."
+        },
+        "runtime_version": {
+          "type": "string",
+          "description": "Version of decision-runtime-core that produced this decision."
+        }
+      }
+    },
+
+    "runtimeMetadata": {
+      "type": "object",
+      "description": "Metadata about the runtime execution that produced this decision. The runtime is the sole decision authority in Decision OS v2.",
+      "additionalProperties": false,
+      "properties": {
+        "runtime_id": {
+          "type": "string",
+          "description": "Identifier of the runtime component. Expected value: 'decision-runtime-core'."
+        },
+        "runtime_version": {
+          "type": "string",
+          "description": "Version of the runtime."
+        },
+        "evaluated_at": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp when the runtime completed its evaluation."
+        },
+        "evaluation_duration_ms": {
+          "type": "integer",
+          "description": "Optional evaluation duration in milliseconds."
+        }
+      }
+    },
+
+    "contractEvaluation": {
+      "type": "object",
+      "description": "Legacy optional: result of a decision contract evaluation used internally by the runtime. The contract does not produce decisions — the runtime does.",
+      "additionalProperties": false,
+      "required": [
+        "contract_id",
+        "result"
+      ],
+      "properties": {
+        "contract_id": {
+          "type": "string",
+          "description": "Identifier of the decision contract."
+        },
+        "contract_name": {
+          "type": "string",
+          "description": "Human-readable name of the decision contract."
+        },
+        "contract_version": {
+          "type": "string",
+          "description": "Version of the contract."
+        },
+        "result": {
+          "type": "string",
+          "description": "Contract evaluation result. This informs the runtime — it does not constitute the decision.",
+          "enum": [
+            "MATCHED",
+            "NOT_MATCHED",
+            "PARTIAL_MATCH",
+            "ERROR"
+          ]
+        },
+        "rules_evaluated": {
+          "type": "array",
+          "description": "List of evaluated rules.",
+          "items": {
+            "$ref": "#/$defs/evaluatedRule"
+          },
+          "default": []
+        },
+        "selected_outcome": {
+          "type": "string",
+          "description": "Outcome suggested by the contract. The runtime may use this as input but is not bound to it."
+        },
+        "error": {
+          "$ref": "#/$defs/errorInfo"
+        }
+      }
+    },
+
+    "evaluatedRule": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "rule_id",
+        "expression",
+        "result"
+      ],
+      "properties": {
+        "rule_id": {
+          "type": "string",
+          "description": "Unique identifier of the evaluated rule."
+        },
+        "expression": {
+          "type": "string",
+          "description": "Evaluated rule expression."
+        },
+        "result": {
+          "type": "boolean",
+          "description": "Boolean result of the rule evaluation."
+        },
+        "inputs": {
+          "type": "array",
+          "description": "Referenced signals, fields, or variables used in the rule.",
+          "items": {
+            "type": "string"
+          },
+          "default": []
+        },
+        "action": {
+          "type": "string",
+          "description": "Optional action or outcome associated with the rule."
+        }
+      }
+    },
+
+    "behaviorTreeExecution": {
+      "type": "object",
+      "description": "Legacy optional: behavior tree execution record used internally by the runtime. The tree does not produce decisions — the runtime does.",
+      "additionalProperties": false,
+      "required": [
+        "tree_id",
+        "result",
+        "path"
+      ],
+      "properties": {
+        "tree_id": {
+          "type": "string",
+          "description": "Identifier of the executed behavior tree."
+        },
+        "tree_name": {
+          "type": "string",
+          "description": "Human-readable name of the behavior tree."
+        },
+        "tree_version": {
+          "type": "string",
+          "description": "Version of the behavior tree."
+        },
+        "result": {
+          "type": "string",
+          "description": "Overall execution result of the behavior tree.",
+          "enum": [
+            "SUCCESS",
+            "FAILURE",
+            "RUNNING",
+            "BLOCKED",
+            "ERROR"
+          ]
+        },
+        "path": {
+          "type": "array",
+          "description": "Ordered list of executed nodes.",
+          "items": {
+            "$ref": "#/$defs/executedNode"
+          },
+          "minItems": 1
+        },
+        "error": {
+          "$ref": "#/$defs/errorInfo"
+        }
+      }
+    },
+
+    "executedNode": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "node_id",
+        "node_type",
+        "status"
+      ],
+      "properties": {
+        "node_id": {
+          "type": "string",
+          "description": "Identifier of the executed node."
+        },
+        "node_name": {
+          "type": "string",
+          "description": "Optional human-readable node name."
+        },
+        "node_type": {
+          "type": "string",
+          "description": "Type of node such as Sequence, Selector, Condition, Action, or Decorator."
+        },
+        "status": {
+          "type": "string",
+          "description": "Execution status of the node.",
+          "enum": [
+            "SUCCESS",
+            "FAILURE",
+            "RUNNING",
+            "SKIPPED",
+            "ERROR"
+          ]
+        },
+        "condition_result": {
+          "type": "boolean",
+          "description": "Optional boolean result for condition nodes."
+        },
+        "action_result": {
+          "type": "string",
+          "description": "Optional action result or semantic outcome."
+        },
+        "timestamp": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Optional execution timestamp for the node."
+        }
+      }
+    },
+
+    "artifact": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "path"
+      ],
+      "properties": {
+        "type": {
+          "type": "string",
+          "description": "Artifact type such as ontology, contract, behavior_tree, report, or evidence."
+        },
+        "path": {
+          "type": "string",
+          "description": "Relative or logical path to the artifact."
+        },
+        "description": {
+          "type": "string",
+          "description": "Optional description of the artifact."
+        }
+      }
+    },
+
+    "errorInfo": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "code": {
+          "type": "string",
+          "description": "Error code."
+        },
+        "message": {
+          "type": "string",
+          "description": "Human-readable error message."
+        },
+        "details": {
+          "type": "object",
+          "description": "Optional structured error details.",
+          "additionalProperties": true
+        }
+      }
+    }
+
+  }
+}

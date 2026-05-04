@@ -1,0 +1,158 @@
+{
+  "schema_version": "2.0",
+  "ontology_name": "store_decision_trace_v2",
+  "description": "Ontology for representing store-level decision processes in Decision OS v2. Signals are emitted by AI models. Decisions are produced exclusively by the runtime.",
+
+  "entities": [
+    "Interaction",
+    "Signal",
+    "RuntimeDecision",
+    "Boundary",
+    "HumanReview",
+    "Outcome",
+    "LedgerEntry",
+    "Trace"
+  ],
+
+  "attributes": {
+    "Interaction": [
+      "interaction_id",
+      "type",
+      "timestamp",
+      "store_id",
+      "source",
+      "payload"
+    ],
+
+    "Signal": [
+      "signal_id",
+      "name",
+      "value",
+      "value_type",
+      "source",
+      "emitted_by",
+      "confidence",
+      "timestamp"
+    ],
+
+    "RuntimeDecision": [
+      "outcome",
+      "decision_type",
+      "reason",
+      "issued_by",
+      "confidence"
+    ],
+
+    "Boundary": [
+      "boundary_id",
+      "name",
+      "boundary_type",
+      "result",
+      "reason",
+      "triggered_by"
+    ],
+
+    "HumanReview": [
+      "required",
+      "review_status",
+      "reviewer_id",
+      "review_timestamp",
+      "notes"
+    ],
+
+    "Outcome": [
+      "sales_change",
+      "waste_change",
+      "inventory_turnover",
+      "customer_count_change",
+      "gross_margin_change"
+    ],
+
+    "LedgerEntry": [
+      "ledger_record_id",
+      "ledger_id",
+      "recorded_at",
+      "immutable",
+      "record_hash"
+    ],
+
+    "Trace": [
+      "trace_id",
+      "schema_version",
+      "domain",
+      "timestamp",
+      "status",
+      "interaction",
+      "signals",
+      "runtime_metadata",
+      "boundary_checks",
+      "human_review",
+      "decision",
+      "outcome",
+      "ledger_context"
+    ]
+  },
+
+  "signal_examples": [
+    {
+      "name": "waste_risk",
+      "emitted_by": "ai_model",
+      "source": "inventory_risk_model",
+      "value_type": "string",
+      "values": ["low", "medium", "high"]
+    },
+    {
+      "name": "customer_demand_signal",
+      "emitted_by": "ai_model",
+      "source": "demand_forecast_model",
+      "value_type": "string",
+      "values": ["low", "medium", "high"]
+    },
+    {
+      "name": "profit_impact",
+      "emitted_by": "ai_model",
+      "source": "profitability_model",
+      "value_type": "string",
+      "values": ["positive", "neutral", "negative"]
+    },
+    {
+      "name": "stockout_risk",
+      "emitted_by": "ai_model",
+      "source": "inventory_risk_model",
+      "value_type": "string",
+      "values": ["low", "medium", "high"]
+    }
+  ],
+
+  "boundary_examples": [
+    {
+      "name": "Campaign Budget Check",
+      "boundary_type": "policy_guard",
+      "trigger": "promotion_budget_unapproved"
+    },
+    {
+      "name": "Store Promotion Policy Check",
+      "boundary_type": "compliance_check",
+      "trigger": "store_segment_policy"
+    },
+    {
+      "name": "Waste Rate Guard",
+      "boundary_type": "policy_guard",
+      "trigger": "waste_rate_above_threshold"
+    }
+  ],
+
+  "decision_outcome_examples": [
+    "APPLY_PROMOTION",
+    "ESCALATE_TO_MANAGER",
+    "NO_ACTION",
+    "BLOCK"
+  ],
+
+  "notes": {
+    "signal_role": "Signals are assessments emitted by AI models. They inform the runtime but do not constitute decisions.",
+    "decision_role": "Decisions are produced exclusively by decision-runtime-core after evaluating signals against decision logic.",
+    "boundary_role": "Boundaries are policy, compliance, or human gates checked by the runtime before finalizing a decision.",
+    "ledger_role": "The ledger is written by the runtime after each decision. Records are append-only and immutable."
+  }
+}

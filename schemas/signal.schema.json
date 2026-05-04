@@ -1,0 +1,124 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.org/schemas/signal.schema.json",
+  "title": "Signal Schema v2",
+  "description": "Protocol schema for signals emitted by AI models, GNN, or external systems in Decision OS v2. A signal is an assessment, score, or observation produced by a non-runtime component. Signals are inputs to the runtime — they are never decisions. The runtime reads signals and produces decisions. This schema allows AI and GNN components to validate their output before submitting it to decision-runtime-core.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "signal_id",
+    "type",
+    "emitted_by",
+    "timestamp",
+    "payload"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "description": "Version of the signal schema. Must be '2.0' for Decision OS v2.",
+      "const": "2.0"
+    },
+    "signal_id": {
+      "type": "string",
+      "description": "Unique identifier of the signal. Assigned by the emitting component, not the runtime."
+    },
+    "type": {
+      "type": "string",
+      "description": "Protocol-level signal category. Defines what kind of assessment this signal represents.",
+      "enum": [
+        "risk_score",
+        "anomaly_score",
+        "recommendation",
+        "forecast",
+        "classification",
+        "health_check",
+        "constraint_check",
+        "pattern_observation"
+      ]
+    },
+    "emitted_by": {
+      "type": "string",
+      "description": "The component type that produced this signal. The runtime never emits signals — it evaluates them and produces decisions. AI, GNN, and external systems emit signals.",
+      "enum": [
+        "ai_model",
+        "gnn",
+        "external",
+        "heuristic"
+      ]
+    },
+    "source": {
+      "type": "string",
+      "description": "Specific model or system identifier such as 'corrosion_risk_model_v2', 'decision-trace-gnn-core-v2', or 'inventory_rule_engine'."
+    },
+    "name": {
+      "type": "string",
+      "description": "Optional human-readable signal name such as 'corrosion_risk_score' or 'decision_anomaly_score'. Used for display and documentation."
+    },
+    "timestamp": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Timestamp when the signal was emitted. Must be set by the emitting component."
+    },
+    "payload": {
+      "type": "object",
+      "description": "Signal data payload. Contains the primary value and optional supporting context.",
+      "additionalProperties": false,
+      "required": [
+        "value"
+      ],
+      "properties": {
+        "value": {
+          "description": "Primary signal value — a numeric score, category label, boolean flag, or structured assessment.",
+          "type": [
+            "string",
+            "number",
+            "integer",
+            "boolean",
+            "object",
+            "array",
+            "null"
+          ]
+        },
+        "value_type": {
+          "type": "string",
+          "description": "Type of the primary value such as 'number', 'string', 'boolean', 'enum', or 'object'.",
+          "enum": [
+            "number",
+            "string",
+            "boolean",
+            "enum",
+            "object",
+            "array"
+          ]
+        },
+        "confidence": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "Confidence score for this signal value, from 0.0 (no confidence) to 1.0 (full confidence)."
+        },
+        "context": {
+          "type": "object",
+          "description": "Optional supporting context for the signal value, such as model inputs, feature importance, or environmental state.",
+          "additionalProperties": true
+        }
+      }
+    },
+    "target_interaction_id": {
+      "type": "string",
+      "description": "Optional identifier of the interaction this signal is responding to. Used to correlate signals with the triggering interaction."
+    },
+    "metadata": {
+      "type": "object",
+      "description": "Optional signal metadata for provenance or debugging. Must not contain decision fields.",
+      "additionalProperties": true,
+      "default": {}
+    }
+  },
+  "$defs": {
+    "signalTypeGuide": {
+      "description": "Signal type reference for Decision OS v2: risk_score = numeric risk assessment (e.g. corrosion_risk_score: 0.91); anomaly_score = outlier or drift detection (e.g. decision_anomaly_score: 0.91); recommendation = suggested action (NOT a decision — the runtime decides); forecast = predictive numeric value; classification = discrete category label; health_check = system health indicator; constraint_check = policy constraint evaluation result; pattern_observation = learned behavioral pattern from GNN."
+    }
+  }
+}
